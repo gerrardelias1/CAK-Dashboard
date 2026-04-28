@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAK CRM Campaign Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#F2F2F2;color:#111;min-height:100vh;}
+
+/* ── HEADER ── */
+header{background:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #1B2E6E;}
+header .header-left{display:flex;flex-direction:column;gap:5px;}
+header h1{color:#111;font-size:15px;font-weight:700;letter-spacing:5px;}
+header .header-sub{color:#888;font-size:11px;letter-spacing:2px;}
+header .header-right{display:flex;align-items:center;}
+.ag-logo-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:0;}
+.ag-logo-top{display:flex;align-items:baseline;gap:8px;}
+.ag-name{font-size:17px;font-weight:900;color:#1B2E6E;letter-spacing:2px;line-height:1;font-family:Arial,sans-serif;}
+.ag-since{font-size:8px;color:#1B2E6E;letter-spacing:1px;font-weight:600;}
+.ag-line{height:3px;background:#C8D400;width:100%;margin:3px 0;}
+.ag-tagline{font-size:7.5px;font-weight:700;letter-spacing:2.5px;color:#1B2E6E;}
+
+/* ── KPI CARDS ── */
+.container{padding:20px 24px;max-width:1400px;margin:0 auto;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.kpi{background:#fff;border-left:3px solid #000;padding:14px 16px;}
+.kpi-label{font-size:9px;letter-spacing:2px;color:#888;text-transform:uppercase;margin-bottom:6px;}
+.kpi-value{font-size:26px;font-weight:700;color:#000;}
+.kpi-sub{font-size:10px;color:#aaa;margin-top:3px;}
+
+/* ── SUBKPI BAR ── */
+.subkpi-bar{display:none;background:#111;padding:12px 18px;margin-bottom:16px;gap:0;}
+.subkpi-bar.visible{display:flex;align-items:stretch;}
+.subkpi-item{flex:1;padding:10px 16px;border-right:1px solid #2a2a2a;}
+.subkpi-item:last-child{border-right:none;}
+.subkpi-label{font-size:8px;letter-spacing:2px;color:#666;text-transform:uppercase;margin-bottom:4px;}
+.subkpi-value{font-size:18px;font-weight:700;color:#fff;}
+.subkpi-pct{font-size:10px;color:#888;margin-top:2px;}
+.subkpi-ch{font-size:9px;letter-spacing:2px;color:#aaa;text-transform:uppercase;padding:10px 16px;display:flex;align-items:center;border-right:1px solid #2a2a2a;min-width:130px;word-break:break-word;font-weight:700;background:#000;}
+
+/* ── TABS ── */
+.tab-row{display:flex;gap:0;border-bottom:2px solid #000;margin-bottom:18px;}
+.tab{padding:9px 18px;font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.15s;}
+.tab.active{color:#000;border-bottom-color:#000;font-weight:700;}
+.tab:hover:not(.active){color:#444;}
+
+/* ── FILTER CONTROLS ── */
+.controls{background:#fff;padding:14px 18px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-left:3px solid #000;}
+.controls label{font-size:10px;letter-spacing:1.5px;color:#888;text-transform:uppercase;margin-right:4px;}
+.filter-btn{font-size:11px;padding:5px 14px;border:1px solid #ccc;background:#fff;cursor:pointer;color:#444;border-radius:2px;transition:all 0.15s;}
+.filter-btn.active{background:#000;color:#fff;border-color:#000;}
+.filter-btn:hover:not(.active){border-color:#000;}
+
+/* ── PANELS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+.panel{background:#fff;padding:18px 20px;margin-bottom:16px;}
+.panel-title{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:#888;margin-bottom:14px;border-bottom:1px solid #eee;padding-bottom:10px;}
+
+/* ── TABLE ── */
+.chart-wrap{position:relative;width:100%;}
+table{width:100%;border-collapse:collapse;font-size:11.5px;}
+th{text-align:left;padding:7px 8px;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#888;border-bottom:2px solid #000;white-space:nowrap;}
+td{padding:7px 8px;border-bottom:1px solid #f0f0f0;color:#222;vertical-align:middle;}
+tr:hover td{background:#fafafa;}
+
+/* ── INLINE BAR / BADGES ── */
+.resp-cell{display:flex;align-items:center;gap:6px;}
+.bar-bg{flex:1;height:5px;background:#eee;border-radius:2px;min-width:50px;}
+.bar-fill{height:5px;background:#000;border-radius:2px;}
+.badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;letter-spacing:0.5px;border-radius:2px;}
+.b-wa{background:#111;color:#fff;}
+.b-em{background:#555;color:#fff;}
+.b-sms{background:#999;color:#fff;}
+.b-active{background:#e8f5e9;color:#2e7d32;}
+.b-lost{background:#fce4ec;color:#c62828;}
+.b-acq{background:#e3f2fd;color:#1565c0;}
+.b-inactive{background:#f5f5f5;color:#616161;}
+
+/* ── COUNTRY CARDS ── */
+.country-card{background:#f9f9f9;border-left:3px solid #000;padding:16px 18px;}
+.country-name{font-size:13px;font-weight:700;letter-spacing:1px;margin-bottom:10px;text-transform:uppercase;}
+.country-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.c-stat-label{font-size:9px;color:#999;text-transform:uppercase;letter-spacing:1px;}
+.c-stat-value{font-size:15px;font-weight:700;color:#000;margin-top:2px;}
+
+/* ── SECTION ── */
+.section{display:none;}.section.active{display:block;}
+
+/* ── ERA CARDS ── */
+.era-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.era-card{padding:20px;}
+.era-card.dark{background:#000;}
+.era-card.light{background:#fff;border:1px solid #eee;}
+.era-title{font-size:14px;font-weight:700;letter-spacing:3px;margin-bottom:4px;}
+.era-period{font-size:10px;letter-spacing:1px;margin-bottom:16px;}
+.era-card.dark .era-title,.era-card.dark .era-period{color:#fff;}
+.era-card.dark .era-period{color:#777;}
+.era-metric{padding:10px 12px;margin-bottom:8px;}
+.era-card.dark .era-metric{background:rgba(255,255,255,0.07);}
+.era-card.light .era-metric{background:#f7f7f7;}
+.era-metric-label{font-size:9px;letter-spacing:1px;text-transform:uppercase;}
+.era-card.dark .era-metric-label{color:#666;}
+.era-card.light .era-metric-label{color:#999;}
+.era-metric-value{font-size:16px;font-weight:700;margin-top:3px;}
+.era-card.dark .era-metric-value{color:#fff;}
+.era-card.light .era-metric-value{color:#000;}
+
+/* ── INSIGHTS ── */
+.insight{border-left:3px solid #000;padding:12px 14px;margin-bottom:10px;background:#fafafa;}
+.insight:last-child{margin-bottom:0;}
+.insight-tag{font-size:8px;letter-spacing:2px;color:#999;text-transform:uppercase;margin-bottom:4px;}
+.insight-title{font-size:12px;font-weight:700;margin-bottom:4px;}
+.insight-body{font-size:11px;color:#555;line-height:1.5;}
+
+/* ── FOOTER ── */
+footer{text-align:center;padding:20px;font-size:10px;color:#bbb;letter-spacing:1px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <h1>CALVIN KLEIN &nbsp;/&nbsp; CRM CAMPAIGN PERFORMANCE</h1>
+    <span class="header-sub">JAN – APR 2026 &nbsp;·&nbsp; GCC &nbsp;·&nbsp; CLUB APPAREL</span>
+  </div>
+  <div class="header-right">
+    <!-- Apparel Group Logo (CSS recreation) -->
+    <div class="ag-logo-wrap">
+      <div class="ag-logo-top">
+        <span class="ag-name">APPAREL GROUP</span>
+        <span class="ag-since">SINCE 1996</span>
+      </div>
+      <div class="ag-line"></div>
+      <div class="ag-tagline">EXCEED EXPECTATIONS EVERYDAY</div>
+    </div>
+  </div>
+</header>
+<div class="container">
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">Total revenue</div><div class="kpi-value">AED 4.57M</div><div class="kpi-sub">All channels combined</div></div>
+  <div class="kpi"><div class="kpi-label">Total conversions</div><div class="kpi-value">7,721</div><div class="kpi-sub">Shopper instances across all sends</div></div>
+  <div class="kpi"><div class="kpi-label">Sends tracked</div><div class="kpi-value">30</div><div class="kpi-sub">Segments across 13 campaign files</div></div>
+  <div class="kpi"><div class="kpi-label">Avg ATV</div><div class="kpi-value">AED 537</div><div class="kpi-sub">Stable across all channels</div></div>
+</div>
+
+<div class="subkpi-bar" id="subkpi-bar">
+  <div class="subkpi-ch" id="subkpi-ch-label">WA</div>
+  <div class="subkpi-item"><div class="subkpi-label">Revenue</div><div class="subkpi-value" id="sub-rev">—</div><div class="subkpi-pct" id="sub-rev-pct">—</div></div>
+  <div class="subkpi-item"><div class="subkpi-label">Shoppers</div><div class="subkpi-value" id="sub-shop">—</div><div class="subkpi-pct" id="sub-shop-pct">—</div></div>
+  <div class="subkpi-item"><div class="subkpi-label">Sends</div><div class="subkpi-value" id="sub-sends">—</div><div class="subkpi-pct" id="sub-sends-pct">—</div></div>
+  <div class="subkpi-item"><div class="subkpi-label">Avg resp rate</div><div class="subkpi-value" id="sub-resp">—</div><div class="subkpi-pct" id="sub-resp-pct" style="color:#666;">vs all channels</div></div>
+  <div class="subkpi-item"><div class="subkpi-label">Avg ATV</div><div class="subkpi-value" id="sub-atv">—</div><div class="subkpi-pct" id="sub-atv-pct">—</div></div>
+</div>
+
+<div class="tab-row">
+  <div class="tab active" onclick="showTab('campaigns',this)">Campaigns</div>
+  <div class="tab" onclick="showTab('channels',this)">By channel</div>
+  <div class="tab" onclick="showTab('segments',this)">By segment</div>
+  <div class="tab" onclick="showTab('country',this)">By country</div>
+  <div class="tab" onclick="showTab('era',this)">By Month</div>
+  <div class="tab" onclick="showTab('insights',this)">Insights</div>
+</div>
+
+<!-- CAMPAIGNS TAB -->
+<div id="tab-campaigns" class="section active">
+  <div class="controls">
+    <label>Channel:</label>
+    <button class="filter-btn active" onclick="filter('ch','all',this)">All</button>
+    <button class="filter-btn" onclick="filter('ch','WA',this)">WhatsApp</button>
+    <button class="filter-btn" onclick="filter('ch','EM',this)">Email</button>
+    <button class="filter-btn" onclick="filter('ch','SMS',this)">SMS</button>
+    &nbsp;
+    <label>Month:</label>
+    <button class="filter-btn active" onclick="filter('era','all',this)">All</button>
+    <button class="filter-btn" onclick="filter('era','Jan',this)">Jan</button>
+    <button class="filter-btn" onclick="filter('era','Feb',this)">Feb</button>
+    <button class="filter-btn" onclick="filter('era','Mar',this)">Mar</button>
+    <button class="filter-btn" onclick="filter('era','Apr',this)">Apr</button>
+    &nbsp;
+    <label>Segment:</label>
+    <button class="filter-btn active" onclick="filter('seg','all',this)">All</button>
+    <button class="filter-btn" onclick="filter('seg','Active',this)">Active</button>
+    <button class="filter-btn" onclick="filter('seg','Lost',this)">Lost</button>
+    <button class="filter-btn" onclick="filter('seg','Inactive',this)">Inactive</button>
+    <button class="filter-btn" onclick="filter('seg','Acquisition',this)">Acquisition</button>
+  </div>
+  <div class="panel" style="padding:0;overflow:auto;">
+    <table><thead><tr>
+      <th style="padding-left:14px;">Campaign</th><th>Channel</th><th>Segment</th><th>Period</th>
+      <th style="text-align:right;">Targeted</th><th>Response %</th>
+      <th style="text-align:right;">Shoppers</th><th style="text-align:right;">Revenue (AED)</th>
+      <th style="text-align:right;">Avg Spend</th><th style="text-align:right;">ATV</th>
+    </tr></thead>
+    <tbody id="camp-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- CHANNELS TAB -->
+<div id="tab-channels" class="section">
+  <div class="grid-3">
+    <div class="panel"><div class="panel-title">WhatsApp</div><div style="font-size:28px;font-weight:700;margin-bottom:6px;" id="wa-rev">—</div><div style="font-size:11px;color:#888;" id="wa-info">—</div></div>
+    <div class="panel"><div class="panel-title">Email</div><div style="font-size:28px;font-weight:700;margin-bottom:6px;" id="em-rev">—</div><div style="font-size:11px;color:#888;" id="em-info">—</div></div>
+    <div class="panel"><div class="panel-title">SMS</div><div style="font-size:28px;font-weight:700;margin-bottom:6px;" id="sms-rev">—</div><div style="font-size:11px;color:#888;" id="sms-info">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Response rate by send — all 24 campaigns</div>
+    <div class="chart-wrap" style="height:420px;"><canvas id="chChart" role="img" aria-label="Horizontal bar chart of response rates per campaign">Response rate chart</canvas></div>
+    <div style="display:flex;gap:20px;margin-top:12px;font-size:11px;color:#666;">
+      <span><span style="display:inline-block;width:10px;height:10px;background:#000;margin-right:5px;border-radius:1px;"></span>WhatsApp</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#777;margin-right:5px;border-radius:1px;"></span>Email</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#bbb;margin-right:5px;border-radius:1px;"></span>SMS</span>
+    </div>
+  </div>
+</div>
+
+<!-- SEGMENTS TAB -->
+<div id="tab-segments" class="section">
+  <div class="grid-2">
+    <div class="panel"><div class="panel-title">Avg response rate by segment</div><div class="chart-wrap" style="height:260px;"><canvas id="segChart" role="img" aria-label="Bar chart of average response rate by segment">Segment response rate</canvas></div></div>
+    <div class="panel"><div class="panel-title">Revenue contribution by segment</div><div class="chart-wrap" style="height:260px;"><canvas id="segRevChart" role="img" aria-label="Doughnut chart of revenue by segment">Segment revenue</canvas></div></div>
+  </div>
+  <div class="panel"><div class="panel-title">Segment detail</div><div id="seg-cards"></div></div>
+</div>
+
+<!-- COUNTRY TAB -->
+<div id="tab-country" class="section">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Shoppers by country — all campaigns</div>
+      <div class="chart-wrap" style="height:260px;"><canvas id="countryShopChart" role="img" aria-label="Bar chart of total shoppers by country">Shoppers by country</canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Revenue by country (AED) — all campaigns</div>
+      <div class="chart-wrap" style="height:260px;"><canvas id="countryRevChart" role="img" aria-label="Bar chart of total revenue by country">Revenue by country</canvas></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Avg spend per customer by country</div>
+    <div class="chart-wrap" style="height:200px;"><canvas id="countryAtvChart" role="img" aria-label="Bar chart of avg spend per customer by country">Avg spend by country</canvas></div>
+  </div>
+  <div class="panel-title" style="margin-top:4px;">Country breakdown per campaign</div>
+  <div class="controls" style="margin-bottom:12px;">
+    <label>Filter campaign:</label>
+    <select id="country-campaign-select" onchange="renderCountryTable()" style="font-size:11px;padding:5px 10px;border:1px solid #ccc;border-radius:2px;background:#fff;"></select>
+  </div>
+  <div class="panel" style="padding:0;overflow:auto;">
+    <table><thead><tr>
+      <th style="padding-left:14px;">Country</th>
+      <th style="text-align:right;">Shoppers</th>
+      <th style="text-align:right;">Revenue (AED)</th>
+      <th style="text-align:right;">Avg Spend (AED)</th>
+    </tr></thead>
+    <tbody id="country-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- ERA TAB -->
+<div id="tab-era" class="section">
+  <div class="era-grid">
+    <div class="era-card dark" style="background:#000;">
+      <div class="era-title">RAMADAN</div><div class="era-period">JAN – MAR 2026 &nbsp;·&nbsp; 16 SENDS</div>
+      <div class="era-metric"><div class="era-metric-label">Shoppers</div><div class="era-metric-value">7,102</div></div>
+      <div class="era-metric"><div class="era-metric-label">Revenue</div><div class="era-metric-value">AED 4,319K</div></div>
+      <div class="era-metric"><div class="era-metric-label">Avg response rate</div><div class="era-metric-value">0.82%</div></div>
+      <div class="era-metric"><div class="era-metric-label">Avg ATV</div><div class="era-metric-value">AED 547</div></div>
+    </div>
+    <div class="era-card light">
+      <div class="era-title">POST-RAMADAN</div><div class="era-period">APR 2026 &nbsp;·&nbsp; 8 SENDS</div>
+      <div class="era-metric"><div class="era-metric-label">Shoppers</div><div class="era-metric-value">1,624</div></div>
+      <div class="era-metric"><div class="era-metric-label">Revenue</div><div class="era-metric-value">AED 954K</div></div>
+      <div class="era-metric"><div class="era-metric-label">Avg response rate</div><div class="era-metric-value">0.50%</div></div>
+      <div class="era-metric"><div class="era-metric-label">Avg ATV</div><div class="era-metric-value">AED 518</div></div>
+    </div>
+  </div>
+  <div class="panel"><div class="panel-title">Response rate: Ramadan vs Post-Ramadan sends</div><div class="chart-wrap" style="height:280px;"><canvas id="eraChart" role="img" aria-label="Bar chart comparing response rates between Ramadan and Post-Ramadan">Era comparison</canvas></div></div>
+</div>
+
+<!-- INSIGHTS TAB -->
+<div id="tab-insights" class="section">
+  <div class="grid-2">
+    <div>
+      <div class="insight"><div class="insight-tag">Peak performance</div><div class="insight-title">Ramadan drives the highest response rates</div><div class="insight-body">Active Email Feb 3–18 hit 2.79% — the highest in the dataset. Active ARB WhatsApp Jan–Feb reached 1.96%. Ramadan is clearly CAK's strongest CRM window.</div></div>
+      <div class="insight"><div class="insight-tag">Segment</div><div class="insight-title">ARB customers consistently outperform ENG</div><div class="insight-body">Active ARB (1.96%) vs Active ENG (1.13%) — nearly 2× the response rate during Ramadan. ARB audiences deserve dedicated prioritisation.</div></div>
+      <div class="insight"><div class="insight-tag">Country</div><div class="insight-title">KSA dominates across every metric</div><div class="insight-body">KSA accounts for the largest share of shoppers and revenue in almost every campaign. UAE is the second largest market. Bahrain and Qatar are consistently small but show high avg spend per customer.</div></div>
+      <div class="insight"><div class="insight-tag">Seasonality</div><div class="insight-title">Post-Ramadan drop is sharp</div><div class="insight-body">April campaigns ranged 0.35%–0.78%. A significant step-down from Ramadan levels — expected seasonally but the depth signals a need for stronger post-Eid creative hooks.</div></div>
+    </div>
+    <div>
+      <div class="insight"><div class="insight-tag">Acquisition</div><div class="insight-title">Acquisition campaigns are underperforming</div><div class="insight-body">WA Underwear Acquisition: 0.06% (7 shoppers from 12.7K). Email Acquisition: 0.25% on 322K. Both well below typical acquisition norms.</div></div>
+      <div class="insight"><div class="insight-tag">Data</div><div class="insight-title">Zero new member conversions recorded</div><div class="insight-body">Every shopper across all 24 sends was an existing Club Apparel member. No new CA member acquisition occurred through any channel in this period.</div></div>
+      <div class="insight"><div class="insight-tag">ATV</div><div class="insight-title">ATV is stable and healthy across channels</div><div class="insight-body">AED 390–691 range. Ramadan sets and Lost segments show the highest ATVs — returning customers spend more per visit when they do convert.</div></div>
+      <div class="insight"><div class="insight-tag">SMS</div><div class="insight-title">SMS: large reach, low conversion efficiency</div><div class="insight-body">Jeans Collection SMS reached 91K contacts but converted only 392 shoppers (0.43%). High volume for modest return vs other channels.</div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<footer>CALVIN KLEIN &nbsp;·&nbsp; CRM CAMPAIGN PERFORMANCE &nbsp;·&nbsp; JAN – APR 2026 &nbsp;·&nbsp; GCC &nbsp;·&nbsp; CLUB APPAREL</footer>
+
+<script>
+const campaigns = [
+  { name:"MensWear Active",channel:"WA",era:"Jan",segment:"Active",period:"Jan 8–14",targeted:19516,resp:0.012041,shoppers:235,revenue:169637,avgSpend:722,atv:601,countries:{KSA:{s:122,r:91128},UAE:{s:49,r:38022},Kuwait:{s:35,r:23916},Qatar:{s:22,r:13029},Bahrain:{s:7,r:3541}}},
+  { name:"MensWear Lost",channel:"WA",era:"Jan",segment:"Lost",period:"Jan 8–14",targeted:44601,resp:0.004103,shoppers:183,revenue:127632,avgSpend:697,atv:644,countries:{KSA:{s:87,r:66433},UAE:{s:42,r:32208},Kuwait:{s:18,r:9724},Qatar:{s:28,r:16190},Bahrain:{s:8,r:3075}}},
+  { name:"WomensWear Active",channel:"WA",era:"Jan",segment:"Active",period:"Jan 15–21",targeted:13053,resp:0.012717,shoppers:166,revenue:152484,avgSpend:919,atv:774,countries:{KSA:{s:67,r:66908},UAE:{s:30,r:26440},Kuwait:{s:24,r:16925},Qatar:{s:35,r:35314},Bahrain:{s:10,r:6895}}},
+  { name:"WomensWear Lost",channel:"WA",era:"Jan",segment:"Lost",period:"Jan 15–21",targeted:28639,resp:0.004155,shoppers:119,revenue:79133,avgSpend:665,atv:604,countries:{KSA:{s:63,r:46930},UAE:{s:21,r:9623},Kuwait:{s:18,r:11055},Qatar:{s:13,r:8386},Bahrain:{s:4,r:3137}}},
+  { name:"Pre Spring Active",channel:"WA",era:"Jan",segment:"Active",period:"Jan 22–28",targeted:19516,resp:0.013066,shoppers:255,revenue:218879,avgSpend:858,atv:754,countries:{KSA:{s:115,r:106048},UAE:{s:48,r:46150},Kuwait:{s:39,r:27535},Qatar:{s:42,r:32368},Bahrain:{s:11,r:6776}}},
+  { name:"Pre Spring Lost",channel:"WA",era:"Jan",segment:"Lost",period:"Jan 22–28",targeted:44601,resp:0.005403,shoppers:241,revenue:198085,avgSpend:822,atv:750,countries:{KSA:{s:104,r:90712},UAE:{s:59,r:51026},Kuwait:{s:27,r:13094},Qatar:{s:46,r:41285},Bahrain:{s:5,r:1967}}},
+
+  { name:"Ramadan Wardrobe – Active ARB",channel:"WA",era:"Jan",segment:"Active",period:"Jan 5–Feb 11",targeted:2753,resp:0.019615,shoppers:54,revenue:26672,avgSpend:494,atv:423,countries:{KSA:{s:44,r:21650},Qatar:{s:2,r:810},Kuwait:{s:6,r:3469},UAE:{s:1,r:461},Bahrain:{s:1,r:282}}},
+  { name:"Ramadan Wardrobe – Active ENG",channel:"WA",era:"Jan",segment:"Active",period:"Jan 5–Feb 11",targeted:16763,resp:0.011275,shoppers:189,revenue:116296,avgSpend:615,atv:565,countries:{KSA:{s:81,r:51499},Qatar:{s:43,r:20583},Kuwait:{s:16,r:8934},UAE:{s:43,r:33065},Bahrain:{s:6,r:2214}}},
+  { name:"Ramadan Wardrobe – Lost ARB",channel:"WA",era:"Jan",segment:"Lost",period:"Jan 5–Feb 11",targeted:6921,resp:0.005346,shoppers:37,revenue:21332,avgSpend:577,atv:533,countries:{KSA:{s:27,r:15669},Qatar:{s:2,r:2170},Kuwait:{s:5,r:2036},UAE:{s:3,r:1458},Bahrain:{s:0,r:0}}},
+  { name:"Ramadan Wardrobe – Lost ENG",channel:"WA",era:"Jan",segment:"Lost",period:"Jan 5–Feb 11",targeted:50586,resp:0.003993,shoppers:202,revenue:135340,avgSpend:670,atv:635,countries:{KSA:{s:74,r:47399},Qatar:{s:39,r:26636},Kuwait:{s:23,r:15518},UAE:{s:61,r:40196},Bahrain:{s:5,r:5591}}},
+  { name:"Ramadan Coll. Jan – Active",channel:"WA",era:"Jan",segment:"Active",period:"Jan 29–Feb 4",targeted:19516,resp:0.011990,shoppers:234,revenue:167103,avgSpend:714,atv:635,countries:{KSA:{s:107,r:77762},Qatar:{s:47,r:33075},Kuwait:{s:25,r:14462},UAE:{s:51,r:40194},Bahrain:{s:4,r:1609}}},
+  { name:"Ramadan Coll. Jan – Lost",channel:"WA",era:"Jan",segment:"Lost",period:"Jan 29–Feb 4",targeted:44601,resp:0.005269,shoppers:235,revenue:165855,avgSpend:706,atv:653,countries:{KSA:{s:94,r:72561},Qatar:{s:33,r:23530},Kuwait:{s:35,r:23922},UAE:{s:66,r:42900},Bahrain:{s:7,r:2941}}},
+  { name:"Ramdan Coll. Feb – Acquisition EM",channel:"EM",era:"Feb",segment:"Acquisition",period:"Feb 3–18",targeted:322112,resp:0.002530,shoppers:815,revenue:454886,avgSpend:558,atv:501,countries:{KSA:{s:366,r:186767},Qatar:{s:135,r:84794},Kuwait:{s:95,r:55572},UAE:{s:176,r:110063},Bahrain:{s:44,r:17691}}},
+  { name:"Ramdan Coll. Feb – Active EM",channel:"EM",era:"Feb",segment:"Active",period:"Feb 3–18",targeted:91717,resp:0.027934,shoppers:2562,revenue:1340680,avgSpend:523,atv:485,countries:{KSA:{s:1196,r:595422},Qatar:{s:335,r:191428},Kuwait:{s:240,r:116448},UAE:{s:666,r:384998},Bahrain:{s:127,r:52385}}},
+  { name:"Ramdan Coll. Feb – Inactive EM",channel:"EM",era:"Feb",segment:"Inactive",period:"Feb 3–18",targeted:109909,resp:0.003912,shoppers:430,revenue:234324,avgSpend:545,atv:516,countries:{KSA:{s:179,r:86216},Qatar:{s:61,r:39372},Kuwait:{s:57,r:30956},UAE:{s:108,r:66458},Bahrain:{s:25,r:11323}}},
+  { name:"Ramdan Coll. Feb – WA Set 1",channel:"WA",era:"Feb",segment:"Active",period:"Feb 12–18",targeted:15749,resp:0.008826,shoppers:139,revenue:81276,avgSpend:585,atv:545,countries:{KSA:{s:66,r:41572},Qatar:{s:18,r:9235},Kuwait:{s:25,r:15464},UAE:{s:27,r:13509},Bahrain:{s:3,r:1495}}},
+  { name:"Ramdan Coll. Feb – WA Set 2",channel:"WA",era:"Feb",segment:"Lost",period:"Feb 12–18",targeted:17988,resp:0.003280,shoppers:59,revenue:30836,avgSpend:523,atv:482,countries:{KSA:{s:31,r:16877},Qatar:{s:5,r:2580},Kuwait:{s:5,r:1462},UAE:{s:12,r:6971},Bahrain:{s:6,r:2945}}},
+  { name:"Ramdan Coll. Feb – WA Set 3",channel:"WA",era:"Feb",segment:"Active",period:"Feb 12–18",targeted:20022,resp:0.007741,shoppers:155,revenue:104191,avgSpend:672,atv:613,countries:{KSA:{s:61,r:40867},Qatar:{s:22,r:14150},Kuwait:{s:23,r:18223},UAE:{s:43,r:26842},Bahrain:{s:6,r:4109}}},
+  { name:"Ramadan Coll. Mar – WA Set 1",channel:"WA",era:"Feb",segment:"Active",period:"Feb 27–Mar 4",targeted:15749,resp:0.007620,shoppers:120,revenue:80413,avgSpend:670,atv:587,countries:{KSA:{s:70,r:47890},Qatar:{s:10,r:7278},Kuwait:{s:16,r:12290},UAE:{s:22,r:12201},Bahrain:{s:2,r:755}}},
+  { name:"Ramadan Coll. Mar – WA Set 2",channel:"WA",era:"Feb",segment:"Lost",period:"Feb 27–Mar 4",targeted:20022,resp:0.002547,shoppers:51,revenue:20511,avgSpend:402,atv:394,countries:{KSA:{s:26,r:10100},Qatar:{s:5,r:1830},Kuwait:{s:6,r:2275},UAE:{s:11,r:5024},Bahrain:{s:3,r:1282}}},
+  { name:"Ramadan Coll. Mar – WA Set 3",channel:"WA",era:"Feb",segment:"Active",period:"Feb 27–Mar 4",targeted:40268,resp:0.003477,shoppers:140,revenue:96703,avgSpend:691,atv:632,countries:{KSA:{s:87,r:53436},Qatar:{s:9,r:12485},Kuwait:{s:17,r:10462},UAE:{s:25,r:19028},Bahrain:{s:2,r:1291}}},
+  { name:"Eid Essentials",channel:"WA",era:"Mar",segment:"Active",period:"Mar 18–22",targeted:76039,resp:0.006326,shoppers:481,revenue:296408,avgSpend:616,atv:552,countries:{KSA:{s:229,r:144909},Qatar:{s:79,r:45776},Kuwait:{s:63,r:36939},UAE:{s:95,r:60565},Bahrain:{s:15,r:8220}}},
+  { name:"Underwear Acquisition",channel:"WA",era:"Mar",segment:"Acquisition",period:"Mar 26–Apr 1",targeted:12688,resp:0.000552,shoppers:7,revenue:2472,avgSpend:353,atv:353,countries:{KSA:{s:5,r:1226},Qatar:{s:1,r:410},Kuwait:{s:0,r:0},UAE:{s:0,r:0},Bahrain:{s:1,r:836}}},
+  { name:"New Collection R1",channel:"EM",era:"Apr",segment:"Active",period:"Apr 2–4",targeted:27780,resp:0.003492,shoppers:97,revenue:58858,avgSpend:607,atv:561,countries:{KSA:{s:34,r:27820},Qatar:{s:23,r:13375},Kuwait:{s:20,r:9194},UAE:{s:17,r:7969},Bahrain:{s:3,r:500}}},
+  { name:"Underwear Collection",channel:"WA",era:"Apr",segment:"Active",period:"Apr 2–8",targeted:38019,resp:0.007838,shoppers:298,revenue:183577,avgSpend:616,atv:581,countries:{KSA:{s:149,r:86795},Qatar:{s:38,r:26265},Kuwait:{s:45,r:25466},UAE:{s:63,r:42961},Bahrain:{s:3,r:2091}}},
+  { name:"New Collection R2",channel:"EM",era:"Apr",segment:"Active",period:"Apr 7–12",targeted:38197,resp:0.006466,shoppers:247,revenue:136631,avgSpend:553,atv:490,countries:{KSA:{s:91,r:58562},Qatar:{s:43,r:22805},Kuwait:{s:34,r:17231},UAE:{s:70,r:35096},Bahrain:{s:9,r:2936}}},
+  { name:"Bestseller Products",channel:"WA",era:"Apr",segment:"Active",period:"Apr 10–15",targeted:38363,resp:0.006856,shoppers:263,revenue:160298,avgSpend:609,atv:566,countries:{KSA:{s:105,r:57419},Qatar:{s:37,r:20645},Kuwait:{s:43,r:29625},UAE:{s:72,r:47810},Bahrain:{s:6,r:4800}}},
+  { name:"Casual Wear R1",channel:"EM",era:"Apr",segment:"Active",period:"Apr 10–13",targeted:38884,resp:0.005375,shoppers:209,revenue:117190,avgSpend:561,atv:514,countries:{KSA:{s:73,r:51185},Qatar:{s:36,r:19350},Kuwait:{s:27,r:13994},UAE:{s:59,r:28789},Bahrain:{s:14,r:3873}}},
+  { name:"Casual Wear R2",channel:"EM",era:"Apr",segment:"Active",period:"Apr 15–19",targeted:21218,resp:0.005231,shoppers:111,revenue:61793,avgSpend:557,atv:515,countries:{KSA:{s:24,r:14512},Qatar:{s:19,r:8030},Kuwait:{s:15,r:8863},UAE:{s:47,r:28329},Bahrain:{s:6,r:2059}}},
+  { name:"Jeans Collection",channel:"SMS",era:"Apr",segment:"Active",period:"Apr 16–22",targeted:91342,resp:0.004292,shoppers:392,revenue:232830,avgSpend:594,atv:562,countries:{KSA:{s:176,r:94029},Qatar:{s:50,r:31355},Kuwait:{s:56,r:30760},UAE:{s:95,r:70454},Bahrain:{s:15,r:6232}}},
+];
+
+const countryOrder = ['KSA','UAE','Kuwait','Qatar','Bahrain'];
+const countryColors = ['#000','#333','#666','#999','#bbb'];
+
+// Aggregate country totals
+function getCountryTotals() {
+  const totals = {};
+  countryOrder.forEach(c => totals[c] = {shoppers:0,revenue:0});
+  campaigns.forEach(camp => {
+    if(camp.countries) {
+      countryOrder.forEach(c => {
+        if(camp.countries[c]) {
+          totals[c].shoppers += camp.countries[c].s;
+          totals[c].revenue += camp.countries[c].r;
+        }
+      });
+    }
+  });
+  return totals;
+}
+
+const TOTAL_REV = campaigns.reduce((s,c)=>s+c.revenue,0);
+const TOTAL_SHOP = campaigns.reduce((s,c)=>s+c.shoppers,0);
+const TOTAL_SENDS = campaigns.length;
+const TOTAL_AVG_RESP = campaigns.reduce((s,c)=>s+c.resp,0)/campaigns.length;
+const TOTAL_AVG_ATV = Math.round(campaigns.reduce((s,c)=>s+c.atv,0)/campaigns.length);
+
+const chLabels = {WA:'WHATSAPP',EM:'EMAIL',SMS:'SMS'};
+
+function fmtAED(val) {
+  if(val >= 1000000) return 'AED '+(val/1000000).toFixed(1)+'M';
+  if(val >= 1000) return 'AED '+(val/1000).toFixed(1)+'K';
+  return 'AED '+Math.round(val);
+}
+
+function updateSubKPI() {
+  const ch = activeFilters.ch;
+  const era = activeFilters.era;
+  const seg = activeFilters.seg;
+  const bar = document.getElementById('subkpi-bar');
+
+  // Show subheader whenever any filter is not 'all'
+  const isFiltered = ch !== 'all' || era !== 'all' || seg !== 'all';
+  if(!isFiltered) { bar.classList.remove('visible'); return; }
+  bar.classList.add('visible');
+
+  const filtered = campaigns.filter(c =>
+    (ch==='all'||c.channel===ch) &&
+    (era==='all'||c.era===era) &&
+    (seg==='all'||c.segment===seg)
+  );
+
+  if(filtered.length === 0) {
+    document.getElementById('subkpi-ch-label').textContent = '—';
+    document.getElementById('sub-rev').textContent = 'AED 0';
+    document.getElementById('sub-rev-pct').textContent = '0% of total';
+    document.getElementById('sub-shop').textContent = '0';
+    document.getElementById('sub-shop-pct').textContent = '0% of total';
+    document.getElementById('sub-sends').textContent = '0';
+    document.getElementById('sub-sends-pct').textContent = '—';
+    document.getElementById('sub-resp').textContent = '—';
+    document.getElementById('sub-atv').textContent = '—';
+    document.getElementById('sub-atv-pct').textContent = '—';
+    return;
+  }
+
+  const rev = filtered.reduce((s,c)=>s+c.revenue,0);
+  const shop = filtered.reduce((s,c)=>s+c.shoppers,0);
+  const sends = filtered.length;
+  const avgResp = filtered.reduce((s,c)=>s+c.resp,0)/filtered.length;
+  const avgAtv = Math.round(filtered.reduce((s,c)=>s+c.atv,0)/filtered.length);
+
+  const revPct = (rev/TOTAL_REV*100).toFixed(1);
+  const shopPct = (shop/TOTAL_SHOP*100).toFixed(1);
+  const sendsPct = (sends/TOTAL_SENDS*100).toFixed(1);
+  const atvDiff = avgAtv - TOTAL_AVG_ATV;
+
+  // Build label from active filters
+  const parts = [];
+  if(ch !== 'all') parts.push(chLabels[ch]||ch);
+  if(era !== 'all') parts.push(era.toUpperCase());
+  if(seg !== 'all') parts.push(seg.toUpperCase());
+  document.getElementById('subkpi-ch-label').textContent = parts.join(' · ');
+
+  document.getElementById('sub-rev').textContent = fmtAED(rev);
+  document.getElementById('sub-rev-pct').textContent = revPct+'% of total revenue';
+  document.getElementById('sub-shop').textContent = shop.toLocaleString();
+  document.getElementById('sub-shop-pct').textContent = shopPct+'% of total shoppers';
+  document.getElementById('sub-sends').textContent = sends;
+  document.getElementById('sub-sends-pct').textContent = sendsPct+'% of all sends';
+  document.getElementById('sub-resp').textContent = (avgResp*100).toFixed(2)+'%';
+  document.getElementById('sub-atv').textContent = fmtAED(avgAtv);
+  document.getElementById('sub-atv-pct').textContent = (atvDiff>=0?'+':'')+atvDiff+' vs overall avg';
+}
+
+const chBadge = ch => `<span class="badge b-${ch.toLowerCase()}">${ch}</span>`;
+const segBadge = seg => { const m={Active:'active',Lost:'lost',Acquisition:'acq',Inactive:'inactive'}; return `<span class="badge b-${m[seg]||'inactive'}">${seg}</span>`; };
+const maxResp = Math.max(...campaigns.map(c=>c.resp));
+let activeFilters = {ch:'all',era:'all',seg:'all'};
+
+function filter(type, val, btn) {
+  activeFilters[type] = val;
+  btn.closest('.controls').querySelectorAll('.filter-btn').forEach(b => {
+    if(b.getAttribute('onclick').includes(`'${type}'`)) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  renderTable();
+  updateSubKPI();
+}
+
+function renderTable() {
+  let rows = campaigns.filter(c =>
+    (activeFilters.ch==='all'||c.channel===activeFilters.ch)&&
+    (activeFilters.era==='all'||c.era===activeFilters.era)&&
+    (activeFilters.seg==='all'||c.segment===activeFilters.seg)
+  );
+  document.getElementById('camp-tbody').innerHTML = rows.map(c => {
+    const bw = Math.round((c.resp/maxResp)*100);
+    return `<tr>
+      <td style="padding-left:14px;font-weight:600;max-width:220px;">${c.name}</td>
+      <td>${chBadge(c.channel)}</td><td>${segBadge(c.segment)}</td>
+      <td style="color:#999;font-size:11px;white-space:nowrap;">${c.period}</td>
+      <td style="text-align:right;">${c.targeted.toLocaleString()}</td>
+      <td><div class="resp-cell"><span style="min-width:42px;font-weight:700;font-size:12px;">${(c.resp*100).toFixed(2)}%</span><div class="bar-bg"><div class="bar-fill" style="width:${bw}%;"></div></div></div></td>
+      <td style="text-align:right;">${c.shoppers.toLocaleString()}</td>
+      <td style="text-align:right;">${c.revenue.toLocaleString()}</td>
+      <td style="text-align:right;">${c.avgSpend}</td>
+      <td style="text-align:right;">${c.atv}</td>
+    </tr>`;
+  }).join('');
+}
+
+const tabInits = {channels:initChannelTab,segments:initSegmentTab,country:initCountryTab,era:initEraTab};
+const tabDone = {};
+
+function showTab(name, el) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+  if(tabInits[name]&&!tabDone[name]){tabInits[name]();tabDone[name]=true;}
+}
+
+function initChannelTab() {
+  ['WA','EM','SMS'].forEach(ch => {
+    const r = campaigns.filter(c=>c.channel===ch);
+    const rev = r.reduce((s,c)=>s+c.revenue,0);
+    const shoppers = r.reduce((s,c)=>s+c.shoppers,0);
+    const avg = (r.reduce((s,c)=>s+c.resp,0)/r.length*100).toFixed(2);
+    const p = ch.toLowerCase();
+    document.getElementById(p+'-rev').textContent='AED '+Math.round(rev/1000)+'K';
+    document.getElementById(p+'-info').textContent=shoppers.toLocaleString()+' shoppers · avg resp '+avg+'%';
+  });
+  const chColors={WA:'#000000',EM:'#777777',SMS:'#bbbbbb'};
+  new Chart(document.getElementById('chChart'),{
+    type:'bar',
+    data:{labels:campaigns.map(c=>c.name.length>28?c.name.slice(0,28)+'…':c.name),
+      datasets:[{label:'Response %',data:campaigns.map(c=>+(c.resp*100).toFixed(3)),backgroundColor:campaigns.map(c=>chColors[c.channel]),borderRadius:2}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw.toFixed(2)+'%'}}},
+      scales:{x:{ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'#f0f0f0'}},y:{ticks:{font:{size:9.5}},grid:{display:false}}}}
+  });
+}
+
+function initSegmentTab() {
+  const segs=['Active','Lost','Inactive','Acquisition'];
+  const colors=['#000','#555','#aaa','#ccc'];
+  const stats = segs.map(seg=>{
+    const r=campaigns.filter(c=>c.segment===seg);
+    return{seg,avgResp:r.length?r.reduce((a,c)=>a+c.resp,0)/r.length:0,avgAtv:r.length?Math.round(r.reduce((a,c)=>a+c.atv,0)/r.length):0,totalShoppers:r.reduce((a,c)=>a+c.shoppers,0),totalRev:r.reduce((a,c)=>a+c.revenue,0),sends:r.length};
+  });
+  new Chart(document.getElementById('segChart'),{type:'bar',data:{labels:segs,datasets:[{label:'Avg response %',data:stats.map(s=>+(s.avgResp*100).toFixed(3)),backgroundColor:['#000','#777','#bbb'],borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw.toFixed(2)+'%'}}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'#f0f0f0'}}}}});
+  new Chart(document.getElementById('segRevChart'),{type:'doughnut',data:{labels:segs,datasets:[{data:stats.map(s=>Math.round(s.totalRev/1000)),backgroundColor:['#000','#555','#aaa','#ccc'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11}}},tooltip:{callbacks:{label:ctx=>' AED '+ctx.raw+'K'}}}}});
+  document.getElementById('seg-cards').innerHTML=stats.map(s=>`<div style="background:#f9f9f9;border-left:3px solid #000;padding:14px 16px;margin-bottom:10px;"><div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">${s.seg}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;"><div><div style="font-size:9px;color:#999;text-transform:uppercase;letter-spacing:1px;">Sends</div><div style="font-size:14px;font-weight:700;">${s.sends}</div></div><div><div style="font-size:9px;color:#999;text-transform:uppercase;letter-spacing:1px;">Avg resp</div><div style="font-size:14px;font-weight:700;">${(s.avgResp*100).toFixed(2)}%</div></div><div><div style="font-size:9px;color:#999;text-transform:uppercase;letter-spacing:1px;">Shoppers</div><div style="font-size:14px;font-weight:700;">${s.totalShoppers.toLocaleString()}</div></div><div><div style="font-size:9px;color:#999;text-transform:uppercase;letter-spacing:1px;">Revenue</div><div style="font-size:14px;font-weight:700;">AED ${Math.round(s.totalRev/1000)}K</div></div></div></div>`).join('');
+}
+
+function initCountryTab() {
+  const totals = getCountryTotals();
+  const shopData = countryOrder.map(c=>totals[c].shoppers);
+  const revData = countryOrder.map(c=>Math.round(totals[c].revenue/1000));
+  const avgData = countryOrder.map(c=>totals[c].shoppers>0?Math.round(totals[c].revenue/totals[c].shoppers):0);
+
+  new Chart(document.getElementById('countryShopChart'),{type:'bar',data:{labels:countryOrder,datasets:[{label:'Shoppers',data:shopData,backgroundColor:countryColors,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw.toLocaleString()} shoppers`}}},scales:{x:{grid:{display:false}},y:{ticks:{font:{size:10}},grid:{color:'#f0f0f0'}}}}});
+  new Chart(document.getElementById('countryRevChart'),{type:'bar',data:{labels:countryOrder,datasets:[{label:'Revenue (AED K)',data:revData,backgroundColor:countryColors,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`AED ${ctx.raw.toLocaleString()}K`}}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>'AED '+v+'K',font:{size:10}},grid:{color:'#f0f0f0'}}}}});
+  new Chart(document.getElementById('countryAtvChart'),{type:'bar',data:{labels:countryOrder,datasets:[{label:'Avg Spend',data:avgData,backgroundColor:countryColors,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`AED ${ctx.raw}`}}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>'AED '+v,font:{size:10}},grid:{color:'#f0f0f0'}}}}});
+
+  // Populate campaign select
+  const sel = document.getElementById('country-campaign-select');
+  sel.innerHTML = '<option value="ALL">All campaigns (totals)</option>' + campaigns.map((c,i)=>`<option value="${i}">${c.name} (${c.period})</option>`).join('');
+  renderCountryTable();
+}
+
+function renderCountryTable() {
+  const val = document.getElementById('country-campaign-select').value;
+  let data;
+  if(val==='ALL') {
+    const totals = getCountryTotals();
+    data = countryOrder.map(c=>({country:c,shoppers:totals[c].shoppers,revenue:totals[c].revenue}));
+  } else {
+    const camp = campaigns[parseInt(val)];
+    data = countryOrder.map(c=>({country:c,shoppers:camp.countries[c]?camp.countries[c].s:0,revenue:camp.countries[c]?camp.countries[c].r:0}));
+  }
+  document.getElementById('country-tbody').innerHTML = data.map(row=>`<tr>
+    <td style="padding-left:14px;font-weight:600;">${row.country}</td>
+    <td style="text-align:right;">${row.shoppers.toLocaleString()}</td>
+    <td style="text-align:right;">${row.revenue.toLocaleString()}</td>
+    <td style="text-align:right;">${row.shoppers>0?Math.round(row.revenue/row.shoppers):'-'}</td>
+  </tr>`).join('');
+}
+
+function initEraTab() {
+  const months = ['Jan','Feb','Mar','Apr'];
+  const colors = ['#000','#444','#777','#bbb'];
+  // Per-month summary cards rendered in HTML
+  const eraCards = document.getElementById('era-month-cards');
+  if(eraCards) {
+    eraCards.innerHTML = months.map((m,i) => {
+      const mc = campaigns.filter(c=>c.era===m);
+      if(!mc.length) return '';
+      const rev = mc.reduce((s,c)=>s+c.revenue,0);
+      const shop = mc.reduce((s,c)=>s+c.shoppers,0);
+      const avgR = (mc.reduce((s,c)=>s+c.resp,0)/mc.length*100).toFixed(2);
+      const avgA = Math.round(mc.reduce((s,c)=>s+c.atv,0)/mc.length);
+      const isDark = i < 2;
+      return `<div class="era-card ${isDark?'dark':'light'}">
+        <div class="era-title">${m.toUpperCase()} 2026</div>
+        <div class="era-period">${mc.length} SENDS</div>
+        <div class="era-metric"><div class="era-metric-label">Shoppers</div><div class="era-metric-value">${shop.toLocaleString()}</div></div>
+        <div class="era-metric"><div class="era-metric-label">Revenue</div><div class="era-metric-value">${fmtAED(rev)}</div></div>
+        <div class="era-metric"><div class="era-metric-label">Avg resp rate</div><div class="era-metric-value">${avgR}%</div></div>
+        <div class="era-metric"><div class="era-metric-label">Avg ATV</div><div class="era-metric-value">${fmtAED(avgA)}</div></div>
+      </div>`;
+    }).join('');
+  }
+  // Bar chart grouped by month
+  const labels = campaigns.map(c=>c.name.slice(0,22)+'…');
+  const data = campaigns.map(c=>+(c.resp*100).toFixed(3));
+  const monthColorMap = {'Jan':'#000','Feb':'#333','Mar':'#666','Apr':'#aaa'};
+  const bgColors = campaigns.map(c=>monthColorMap[c.era]||'#999');
+  new Chart(document.getElementById('eraChart'),{type:'bar',data:{labels,datasets:[{label:'Response %',data,backgroundColor:bgColors,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${campaigns[ctx.dataIndex].era} — ${ctx.raw.toFixed(2)}%`}}},scales:{x:{ticks:{font:{size:9},maxRotation:55,autoSkip:false},grid:{display:false}},y:{ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'#f0f0f0'}}}}});
+}
+
+renderTable();
+</script>
+</body>
+</html>
